@@ -16,6 +16,7 @@ import com.example.restoria.ui.screens.GalleryScreen
 import com.example.restoria.ui.screens.HomeScreen
 import com.example.restoria.ui.screens.LoginScreen
 import com.example.restoria.ui.screens.PhotoDetailsScreen
+import com.example.restoria.ui.screens.PhotoDetailsViewScreen
 import com.example.restoria.ui.screens.ProcessingScreen
 import com.example.restoria.ui.screens.RegisterScreen
 import com.example.restoria.ui.screens.RestorationOptionsScreen
@@ -59,6 +60,9 @@ class MainActivity : ComponentActivity() {
                 }
                 BackHandler(enabled = screen == "saved") {
                     screen = "home"
+                }
+                BackHandler(enabled = screen == "photoView") {
+                    screen = "saved"
                 }
 
                 when (screen) {
@@ -120,6 +124,12 @@ class MainActivity : ComponentActivity() {
                             selectedPhoto = null
                             screen = "home"
                         }
+                    )
+                    "photoView" -> PhotoDetailsViewScreen(
+                        photoUri = selectedPhoto,
+                        onBackClick = { screen = "saved" },
+                        onBeforeAfterClick = { screen = "result" },
+                        onShareClick = {}
                     )
                 }
             }

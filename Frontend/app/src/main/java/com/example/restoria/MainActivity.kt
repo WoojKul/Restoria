@@ -10,8 +10,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.example.restoria.ui.model.MaskStroke
 import com.example.restoria.ui.components.Tab
 import com.example.restoria.ui.screens.CameraScreen
+import com.example.restoria.ui.screens.DamageMaskScreen
 import com.example.restoria.ui.screens.GalleryScreen
 import com.example.restoria.ui.screens.HomeScreen
 import com.example.restoria.ui.screens.LoginScreen
@@ -34,6 +36,7 @@ class MainActivity : ComponentActivity() {
             RestoriaTheme {
                 var screen by remember { mutableStateOf("splash") }
                 var selectedPhoto by remember { mutableStateOf<Uri?>(null) }
+                var maskStrokes by remember { mutableStateOf<List<MaskStroke>>(emptyList()) }
 
                 val onTabClick: (Tab) -> Unit = { tab ->
                     when (tab) {
@@ -46,8 +49,11 @@ class MainActivity : ComponentActivity() {
                 BackHandler(enabled = screen == "camera" || screen == "gallery") {
                     screen = "home"
                 }
-                BackHandler(enabled = screen == "options") {
+                BackHandler(enabled = screen == "mask") {
                     screen = "gallery"
+                }
+                BackHandler(enabled = screen == "options") {
+                    screen = "mask"
                 }
                 BackHandler(enabled = screen == "processing") {
                     screen = "options"
@@ -83,15 +89,28 @@ class MainActivity : ComponentActivity() {
                         onCameraClick = { screen = "camera" },
                         onRestoreClick = { uris ->
                             selectedPhoto = uris.firstOrNull()
-                            screen = "options"
+                            maskStrokes = emptyList()
+                            screen = "mask"
                         }
                     )
                     "camera" -> CameraScreen(
                         onCloseClick = { screen = "home" }
                     )
-                    "options" -> RestorationOptionsScreen(
+                    "mask" -> DamageMaskScreen(
                         photoUri = selectedPhoto,
                         onBackClick = { screen = "gallery" },
+                        onSkipClick = {
+                            maskStrokes = emptyList()
+                            screen = "options"
+                        },
+                        onNextClick = { strokes ->
+                            maskStrokes = strokes
+                            screen = "options"
+                        }
+                    )
+                    "options" -> RestorationOptionsScreen(
+                        photoUri = selectedPhoto,
+                        onBackClick = { screen = "mask" },
                         onRestoreClick = { screen = "processing" }
                     )
                     "processing" -> {
@@ -118,10 +137,12 @@ class MainActivity : ComponentActivity() {
                         photoUri = selectedPhoto,
                         onNextPhotoClick = {
                             selectedPhoto = null
+                            maskStrokes = emptyList()
                             screen = "gallery"
                         },
                         onDoneClick = {
                             selectedPhoto = null
+                            maskStrokes = emptyList()
                             screen = "home"
                         }
                     )

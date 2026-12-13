@@ -56,11 +56,13 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.example.restoria.ui.components.PhotoInfo
 import com.example.restoria.ui.components.SettingSwitch
 import com.example.restoria.ui.components.authBackground
 import com.example.restoria.ui.theme.BackgroundBottom
@@ -73,13 +75,16 @@ import com.example.restoria.ui.theme.SurfaceVariantColor
 import com.example.restoria.ui.theme.TextMuted
 import com.example.restoria.ui.theme.TextPrimary
 import com.example.restoria.ui.theme.Turquoise
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PhotoDetailsScreen(
     photoUri: Uri? = null,
     onBackClick: () -> Unit = {},
-    onSaveClick: () -> Unit = {}
+    onSaveClick: (PhotoInfo) -> Unit = {}
 ) {
     var name by remember { mutableStateOf("Zdjęcie przykładowe") }
     var year by remember { mutableStateOf("1952") }
@@ -321,7 +326,22 @@ fun PhotoDetailsScreen(
                     .height(56.dp)
                     .clip(RoundedCornerShape(28.dp))
                     .background(PrimaryButtonBrush)
-                    .clickable(onClick = onSaveClick),
+                    .clickable {
+                        val today = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault())
+                            .format(Date())
+                        onSaveClick(
+                            PhotoInfo(
+                                name = name,
+                                year = year,
+                                place = place,
+                                people = people.toList(),
+                                description = description,
+                                captionOn = captionOn,
+                                caption = caption,
+                                restoredDate = today
+                            )
+                        )
+                    },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
@@ -422,8 +442,7 @@ private fun FormField(
             singleLine = true,
             textStyle = MaterialTheme.typography.bodyMedium.copy(
                 color = TextPrimary,
-                fontWeight = if (bold) androidx.compose.ui.text.font.FontWeight.Bold
-                else androidx.compose.ui.text.font.FontWeight.Medium
+                fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium
             ),
             cursorBrush = SolidColor(Turquoise),
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),

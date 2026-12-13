@@ -58,9 +58,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.example.restoria.ui.components.MaskStroke
 import com.example.restoria.ui.components.SettingSlider
 import com.example.restoria.ui.components.authBackground
-import com.example.restoria.ui.model.MaskStroke
 import com.example.restoria.ui.theme.BackgroundBottom
 import com.example.restoria.ui.theme.Orange
 import com.example.restoria.ui.theme.OutlineColor

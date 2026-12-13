@@ -1,4 +1,4 @@
-package com.example.restoria.ui.model
+package com.example.restoria.ui.components
 
 import androidx.compose.ui.geometry.Offset
 

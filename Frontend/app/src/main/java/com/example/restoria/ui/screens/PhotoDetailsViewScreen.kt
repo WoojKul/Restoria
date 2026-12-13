@@ -26,12 +26,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.Compare
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.Compare
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.example.restoria.ui.components.PhotoInfo
 import com.example.restoria.ui.components.authBackground
 import com.example.restoria.ui.theme.BackgroundBottom
 import com.example.restoria.ui.theme.Cream
@@ -63,17 +64,28 @@ import com.example.restoria.ui.theme.Turquoise
 @Composable
 fun PhotoDetailsViewScreen(
     photoUri: Uri? = null,
-    caption: String = "Jan Kowalski, Gliwice 1952",
-    description: String = "Chłopiec z telefonem",
-    year: String = "1952",
-    place: String = "Gliwice",
-    people: String = "Jan Kowalski",
-    restoredDate: String = "30.10.2026",
+    info: PhotoInfo = PhotoInfo(
+        name = "Zdjęcie przykładowe",
+        year = "1952",
+        place = "Gliwice",
+        people = listOf("Jan Kowalski"),
+        description = "Chłopiec z telefonem",
+        captionOn = true,
+        caption = "Jan Kowalski, Gliwice 1952",
+        restoredDate = "30.10.2026"
+    ),
     onBackClick: () -> Unit = {},
     onEditClick: () -> Unit = {},
     onShareClick: () -> Unit = {},
     onBeforeAfterClick: () -> Unit = {}
 ) {
+    val caption = if (info.captionOn && info.caption.isNotBlank()) info.caption else info.name
+    val description = info.description
+    val year = info.year.ifBlank { "-" }
+    val place = info.place.ifBlank { "-" }
+    val people = if (info.people.isEmpty()) "-" else info.people.joinToString(", ")
+    val restoredDate = info.restoredDate.ifBlank { "-" }
+
     Box(
         Modifier
             .fillMaxSize()
@@ -171,13 +183,15 @@ fun PhotoDetailsViewScreen(
                     style = MaterialTheme.typography.titleLarge,
                     textAlign = TextAlign.Center
                 )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = description,
-                    color = BackgroundBottom.copy(alpha = 0.65f),
-                    style = MaterialTheme.typography.bodySmall,
-                    textAlign = TextAlign.Center
-                )
+                if (description.isNotBlank()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = description,
+                        color = BackgroundBottom.copy(alpha = 0.65f),
+                        style = MaterialTheme.typography.bodySmall,
+                        textAlign = TextAlign.Center
+                    )
+                }
                 Spacer(Modifier.height(10.dp))
             }
 

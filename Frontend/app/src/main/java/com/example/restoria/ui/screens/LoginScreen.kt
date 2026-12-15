@@ -21,10 +21,6 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -33,8 +29,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.restoria.R
+import com.example.restoria.auth.LoginState
 import com.example.restoria.ui.components.AuthBottomLink
 import com.example.restoria.ui.components.AuthTextField
+import com.example.restoria.ui.components.FormErrorText
 import com.example.restoria.ui.components.GradientButton
 import com.example.restoria.ui.components.authBackground
 import com.example.restoria.ui.theme.RestoriaTheme
@@ -42,13 +40,12 @@ import com.example.restoria.ui.theme.Turquoise
 
 @Composable
 fun LoginScreen(
+    state: LoginState = LoginState(),
+    onEmailChange: (String) -> Unit = {},
+    onPasswordChange: (String) -> Unit = {},
     onLoginClick: () -> Unit = {},
-    onForgotPasswordClick: () -> Unit = {},
     onRegisterClick: () -> Unit = {}
 ) {
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -78,35 +75,35 @@ fun LoginScreen(
 
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             AuthTextField(
-                value = email,
-                onValueChange = { email = it },
+                value = state.email,
+                onValueChange = onEmailChange,
                 placeholder = "example@example.com",
                 leadingIcon = Icons.Filled.Email,
-                keyboardType = KeyboardType.Email
+                keyboardType = KeyboardType.Email,
+                error = state.emailError
             )
             AuthTextField(
-                value = password,
-                onValueChange = { password = it },
+                value = state.password,
+                onValueChange = onPasswordChange,
                 placeholder = "Hasło",
                 leadingIcon = Icons.Filled.Lock,
-                isPassword = true
+                isPassword = true,
+                error = state.passwordError
             )
         }
 
-        Text(
-            text = "Nie pamiętasz hasła?",
-            style = MaterialTheme.typography.bodySmall,
-            color = Turquoise,
-            modifier = Modifier
-                .align(Alignment.End)
-                .clickable(onClick = onForgotPasswordClick)
-                .padding(vertical = 12.dp)
+        Spacer(Modifier.height(48.dp))
+
+        FormErrorText(state.formError, Modifier.padding(bottom = 8.dp))
+
+
+        GradientButton(
+            text = "Zaloguj się",
+            onClick = onLoginClick,
+            loading = state.loading
         )
 
-        Spacer(Modifier.height(12.dp))
-        GradientButton(text = "Zaloguj się", onClick = onLoginClick)
-
-        Spacer(Modifier.height(48.dp))
+        Spacer(Modifier.height(10.dp))
 
         AuthBottomLink(
             question = "Nie masz konta?",

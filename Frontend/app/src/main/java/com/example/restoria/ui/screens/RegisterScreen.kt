@@ -30,10 +30,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,11 +37,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.restoria.auth.RegisterState
 import com.example.restoria.ui.components.AuthBottomLink
 import com.example.restoria.ui.components.AuthTextField
+import com.example.restoria.ui.components.FormErrorText
 import com.example.restoria.ui.components.GradientButton
 import com.example.restoria.ui.components.authBackground
 import com.example.restoria.ui.theme.BackgroundBottom
+import com.example.restoria.ui.theme.ErrorColor
 import com.example.restoria.ui.theme.OutlineColor
 import com.example.restoria.ui.theme.RestoriaTheme
 import com.example.restoria.ui.theme.SurfaceColor
@@ -55,16 +54,16 @@ import com.example.restoria.ui.theme.Turquoise
 
 @Composable
 fun RegisterScreen(
+    state: RegisterState = RegisterState(),
+    onNameChange: (String) -> Unit = {},
+    onEmailChange: (String) -> Unit = {},
+    onPasswordChange: (String) -> Unit = {},
+    onRepeatChange: (String) -> Unit = {},
+    onAcceptedChange: (Boolean) -> Unit = {},
     onBackClick: () -> Unit = {},
     onCreateAccountClick: () -> Unit = {},
     onLoginClick: () -> Unit = {}
 ) {
-    var name by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var repeatPassword by remember { mutableStateOf("") }
-    var accepted by remember { mutableStateOf(false) }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -75,7 +74,6 @@ fun RegisterScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp)
     ) {
-
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -116,32 +114,36 @@ fun RegisterScreen(
 
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             AuthTextField(
-                value = name,
-                onValueChange = { name = it },
+                value = state.name,
+                onValueChange = onNameChange,
                 placeholder = "Imię",
-                leadingIcon = Icons.Filled.Person
+                leadingIcon = Icons.Filled.Person,
+                error = state.nameError
             )
             AuthTextField(
-                value = email,
-                onValueChange = { email = it },
+                value = state.email,
+                onValueChange = onEmailChange,
                 placeholder = "example@example.com",
                 leadingIcon = Icons.Filled.Email,
-                keyboardType = KeyboardType.Email
+                keyboardType = KeyboardType.Email,
+                error = state.emailError
             )
             AuthTextField(
-                value = password,
-                onValueChange = { password = it },
+                value = state.password,
+                onValueChange = onPasswordChange,
                 placeholder = "Hasło",
                 leadingIcon = Icons.Filled.Lock,
-                isPassword = true
+                isPassword = true,
+                error = state.passwordError
             )
-            PasswordStrength(password)
+            PasswordStrength(state.password)
             AuthTextField(
-                value = repeatPassword,
-                onValueChange = { repeatPassword = it },
+                value = state.repeatPassword,
+                onValueChange = onRepeatChange,
                 placeholder = "Powtórz hasło",
                 leadingIcon = Icons.Filled.Lock,
-                isPassword = true
+                isPassword = true,
+                error = state.repeatError
             )
         }
 
@@ -152,11 +154,11 @@ fun RegisterScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Checkbox(
-                checked = accepted,
-                onCheckedChange = { accepted = it },
+                checked = state.accepted,
+                onCheckedChange = onAcceptedChange,
                 colors = CheckboxDefaults.colors(
                     checkedColor = Turquoise,
-                    uncheckedColor = OutlineColor,
+                    uncheckedColor = if (state.termsError != null) ErrorColor else OutlineColor,
                     checkmarkColor = BackgroundBottom
                 )
             )
@@ -166,11 +168,17 @@ fun RegisterScreen(
                 color = TextMuted
             )
         }
+        FormErrorText(state.termsError, Modifier.padding(start = 12.dp))
+        FormErrorText(state.formError, Modifier.padding(top = 4.dp))
 
         Spacer(Modifier.height(16.dp))
-        GradientButton(text = "Utwórz konto", onClick = onCreateAccountClick)
+        GradientButton(
+            text = "Utwórz konto",
+            onClick = onCreateAccountClick,
+            loading = state.loading
+        )
 
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(10.dp))
 
         AuthBottomLink(
             question = "Masz już konto?",

@@ -2,10 +2,12 @@ package com.example.restoria.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.restoria.auth.AuthViewModel
 import com.example.restoria.ui.components.Tab
 import com.example.restoria.ui.screens.AboutScreen
 import com.example.restoria.ui.screens.CameraScreen
@@ -24,7 +26,6 @@ import com.example.restoria.ui.screens.ResultScreen
 import com.example.restoria.ui.screens.SavedScreen
 import com.example.restoria.ui.screens.SplashScreen
 import com.example.restoria.ui.screens.rememberFakeProgress
-
 
 private fun NavHostController.goToTab(tab: Tab) {
     val route = when (tab) {
@@ -50,6 +51,7 @@ private fun NavHostController.backToHome() {
 fun AppNavHost() {
     val nav = rememberNavController()
     val session = remember { SessionState() }
+    val auth: AuthViewModel = viewModel()
     val onTabClick: (Tab) -> Unit = { nav.goToTab(it) }
     val onCameraClick: () -> Unit = {
         nav.navigate(Routes.CAMERA) { launchSingleTop = true }
@@ -67,9 +69,14 @@ fun AppNavHost() {
 
         composable(Routes.LOGIN) {
             LoginScreen(
+                state = auth.login,
+                onEmailChange = auth::onLoginEmail,
+                onPasswordChange = auth::onLoginPassword,
                 onLoginClick = {
-                    nav.navigate(Routes.HOME) {
-                        popUpTo(Routes.LOGIN) { inclusive = true }
+                    auth.submitLogin {
+                        nav.navigate(Routes.HOME) {
+                            popUpTo(Routes.LOGIN) { inclusive = true }
+                        }
                     }
                 },
                 onRegisterClick = { nav.navigate(Routes.REGISTER) }
@@ -78,10 +85,18 @@ fun AppNavHost() {
 
         composable(Routes.REGISTER) {
             RegisterScreen(
+                state = auth.register,
+                onNameChange = auth::onRegisterName,
+                onEmailChange = auth::onRegisterEmail,
+                onPasswordChange = auth::onRegisterPassword,
+                onRepeatChange = auth::onRegisterRepeat,
+                onAcceptedChange = auth::onRegisterAccepted,
                 onBackClick = { nav.popBackStack() },
                 onCreateAccountClick = {
-                    nav.navigate(Routes.HOME) {
-                        popUpTo(Routes.LOGIN) { inclusive = true }
+                    auth.submitRegister {
+                        nav.navigate(Routes.HOME) {
+                            popUpTo(Routes.LOGIN) { inclusive = true }
+                        }
                     }
                 },
                 onLoginClick = { nav.popBackStack() }
@@ -122,6 +137,7 @@ fun AppNavHost() {
                 onCameraClick = onCameraClick,
                 onAboutClick = { nav.navigate(Routes.ABOUT) },
                 onLogoutClick = {
+                    auth.logout()
                     session.reset()
                     nav.navigate(Routes.LOGIN) {
                         popUpTo(0) { inclusive = true }
@@ -190,7 +206,8 @@ fun AppNavHost() {
             PhotoDetailsScreen(
                 photoUri = session.selectedPhoto,
                 onBackClick = { nav.popBackStack() },
-                onSaveClick = {
+                onSaveClick = { info ->
+                    session.photoInfo = info
                     nav.navigate(Routes.SAVED) {
                         popUpTo(Routes.MASK) { inclusive = true }
                     }

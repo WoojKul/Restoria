@@ -4,15 +4,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +37,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.restoria.ui.theme.BackgroundBottom
+import com.example.restoria.ui.theme.ErrorColor
 import com.example.restoria.ui.theme.OutlineColor
 import com.example.restoria.ui.theme.PrimaryButtonBrush
 import com.example.restoria.ui.theme.SurfaceColor
@@ -49,52 +53,69 @@ fun AuthTextField(
     leadingIcon: ImageVector,
     modifier: Modifier = Modifier,
     isPassword: Boolean = false,
-    keyboardType: KeyboardType = KeyboardType.Text
+    keyboardType: KeyboardType = KeyboardType.Text,
+    error: String? = null
 ) {
     var passwordVisible by remember { mutableStateOf(false) }
 
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth(),
-        singleLine = true,
-        placeholder = { Text(placeholder, color = TextMuted) },
-        leadingIcon = { Icon(leadingIcon, contentDescription = null, tint = TextMuted) },
-        trailingIcon = if (isPassword) {
-            {
-                IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                    Icon(
-                        imageVector = if (passwordVisible) Icons.Filled.VisibilityOff
-                        else Icons.Filled.Visibility,
-                        contentDescription = "Pokaż lub ukryj hasło",
-                        tint = TextMuted
-                    )
+    Column(modifier = modifier.fillMaxWidth()) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            isError = error != null,
+            placeholder = { Text(placeholder, color = TextMuted) },
+            leadingIcon = { Icon(leadingIcon, contentDescription = null, tint = TextMuted) },
+            trailingIcon = if (isPassword) {
+                {
+                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                        Icon(
+                            imageVector = if (passwordVisible) Icons.Filled.VisibilityOff
+                            else Icons.Filled.Visibility,
+                            contentDescription = "Pokaż lub ukryj hasło",
+                            tint = TextMuted
+                        )
+                    }
                 }
-            }
-        } else null,
-        visualTransformation = if (isPassword && !passwordVisible) PasswordVisualTransformation()
-        else VisualTransformation.None,
-        keyboardOptions = KeyboardOptions(
-            keyboardType = if (isPassword) KeyboardType.Password else keyboardType
-        ),
-        shape = RoundedCornerShape(14.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = Turquoise,
-            unfocusedBorderColor = OutlineColor,
-            focusedContainerColor = SurfaceColor,
-            unfocusedContainerColor = SurfaceColor,
-            focusedTextColor = TextPrimary,
-            unfocusedTextColor = TextPrimary,
-            cursorColor = Turquoise
+            } else null,
+            visualTransformation = if (isPassword && !passwordVisible) PasswordVisualTransformation()
+            else VisualTransformation.None,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = if (isPassword) KeyboardType.Password else keyboardType
+            ),
+            shape = RoundedCornerShape(14.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = Turquoise,
+                unfocusedBorderColor = OutlineColor,
+                errorBorderColor = ErrorColor,
+                focusedContainerColor = SurfaceColor,
+                unfocusedContainerColor = SurfaceColor,
+                errorContainerColor = SurfaceColor,
+                focusedTextColor = TextPrimary,
+                unfocusedTextColor = TextPrimary,
+                errorTextColor = TextPrimary,
+                cursorColor = Turquoise,
+                errorCursorColor = ErrorColor
+            )
         )
-    )
+        if (error != null) {
+            Text(
+                text = error,
+                color = ErrorColor,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(start = 6.dp, top = 4.dp)
+            )
+        }
+    }
 }
 
 @Composable
 fun GradientButton(
     text: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    loading: Boolean = false
 ) {
     Box(
         modifier = modifier
@@ -102,14 +123,34 @@ fun GradientButton(
             .height(52.dp)
             .clip(RoundedCornerShape(26.dp))
             .background(PrimaryButtonBrush)
-            .clickable(onClick = onClick),
+            .clickable(enabled = !loading, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
+        if (loading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(22.dp),
+                color = BackgroundBottom,
+                strokeWidth = 2.5.dp
+            )
+        } else {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.titleMedium,
+                color = BackgroundBottom,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
+fun FormErrorText(message: String?, modifier: Modifier = Modifier) {
+    if (message != null) {
         Text(
-            text = text,
-            style = MaterialTheme.typography.titleMedium,
-            color = BackgroundBottom,
-            fontWeight = FontWeight.Bold
+            text = message,
+            color = ErrorColor,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = modifier.fillMaxWidth()
         )
     }
 }

@@ -50,7 +50,7 @@ private fun NavHostController.backToHome() {
 @Composable
 fun AppNavHost() {
     val nav = rememberNavController()
-    val session = remember { SessionState() }
+    val session: SessionState = viewModel()
     val auth: AuthViewModel = viewModel()
     val onTabClick: (Tab) -> Unit = { nav.goToTab(it) }
     val onCameraClick: () -> Unit = {
@@ -117,8 +117,7 @@ fun AppNavHost() {
                 onTabClick = onTabClick,
                 onCameraClick = onCameraClick,
                 onRestoreClick = { uris ->
-                    session.selectedPhoto = uris.firstOrNull()
-                    session.maskStrokes = emptyList()
+                    session.startWith(uris.firstOrNull())
                     nav.navigate(Routes.MASK)
                 }
             )
@@ -151,7 +150,15 @@ fun AppNavHost() {
         }
 
         composable(Routes.CAMERA) {
-            CameraScreen(onCloseClick = { nav.popBackStack() })
+            CameraScreen(
+                onCloseClick = { nav.popBackStack() },
+                onPhotoTaken = { uri ->
+                    session.startWith(uri)
+                    nav.navigate(Routes.MASK) {
+                        popUpTo(Routes.CAMERA) { inclusive = true }
+                    }
+                }
+            )
         }
 
         composable(Routes.MASK) {

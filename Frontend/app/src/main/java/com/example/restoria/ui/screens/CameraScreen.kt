@@ -2,22 +2,24 @@ package com.example.restoria.ui.screens
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.graphics.BitmapFactory
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
-import androidx.compose.foundation.Image
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -28,10 +30,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.FlashOff
 import androidx.compose.material.icons.outlined.FlashOn
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,7 +39,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,11 +47,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -66,18 +62,17 @@ import com.example.restoria.ui.theme.SurfaceColor
 import com.example.restoria.ui.theme.TextMuted
 import com.example.restoria.ui.theme.TextPrimary
 import com.example.restoria.ui.theme.Turquoise
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun CameraScreen(
     onCloseClick: () -> Unit = {},
-    onShutterClick: () -> Unit = {},
+    onPhotoTaken: (Uri) -> Unit = {},
     onFlashClick: () -> Unit = {},
-    onGalleryClick: () -> Unit = {},
-    onImagePicked: (Uri) -> Unit = {},
-    lastPhotoUri: Uri? = null,
-    onLastPhotoClick: (Uri) -> Unit = {}
+    onGalleryClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val inPreview = LocalInspectionMode.current
@@ -97,36 +92,50 @@ fun CameraScreen(
         if (!hasPermission) launcher.launch(Manifest.permission.CAMERA)
     }
 
-    var camera by remember { mutableStateOf<Camera?>(null) }
-    var flashOn by remember { mutableStateOf(false) }
-
-    val galleryLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia()
-    ) { uri: Uri? ->
-        if (uri != null) onImagePicked(uri)
+    val imageCapture = remember {
+        ImageCapture.Builder()
+            .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+            .build()
     }
+    var capturing by remember { mutableStateOf(false) }
+    var flashing by remember { mutableStateOf(false) }
+    val flashAlpha by animateFloatAsState(
+        targetValue = if (flashing) 0.7f else 0f,
+        animationSpec = tween(120),
+        finishedListener = { flashing = false },
+        label = "shutterFlash"
+    )
 
-    val lastThumb by produceState<ImageBitmap?>(null, lastPhotoUri) {
-        value = lastPhotoUri?.let { uri ->
-            withContext(Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.openInputStream(uri)?.use { input ->
-                        BitmapFactory.decodeStream(
-                            input, null,
-                            BitmapFactory.Options().apply { inSampleSize = 4 }
-                        )
-                    }?.asImageBitmap()
-                }.getOrNull()
-            }
-        }
-    }
+    fun takePhoto() {
+        if (capturing || !hasPermission) return
+        capturing = true
+        flashing = true
 
-    LaunchedEffect(camera, flashOn) {
-        camera?.let {
-            if (it.cameraInfo.hasFlashUnit()) {
-                it.cameraControl.enableTorch(flashOn)
+        val dir = File(context.filesDir, "captures").apply { mkdirs() }
+        val name = SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date())
+        val file = File(dir, "IMG_$name.jpg")
+        val options = ImageCapture.OutputFileOptions.Builder(file).build()
+
+        imageCapture.takePicture(
+            options,
+            ContextCompat.getMainExecutor(context),
+            object : ImageCapture.OnImageSavedCallback {
+                override fun onImageSaved(output: ImageCapture.OutputFileResults) {
+                    capturing = false
+                    onPhotoTaken(Uri.fromFile(file))
+                }
+
+                override fun onError(exception: ImageCaptureException) {
+                    capturing = false
+                    file.delete()
+                    Toast.makeText(
+                        context,
+                        "Nie udało się zapisać zdjęcia. Spróbuj ponownie.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
             }
-        }
+        )
     }
 
     Box(
@@ -135,15 +144,9 @@ fun CameraScreen(
             .background(BackgroundBottom)
     ) {
         if (hasPermission && !inPreview) {
-            CameraPreview(
-                modifier = Modifier.fillMaxSize(),
-                onCameraReady = { camera = it }
-            )
+            CameraPreview(imageCapture, Modifier.fillMaxSize())
         } else {
-            Box(
-                Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 if (!inPreview) {
                     Text(
                         "Brak zgody na aparat",
@@ -157,10 +160,8 @@ fun CameraScreen(
         CornerFrame(
             modifier = Modifier
                 .align(Alignment.Center)
-                .padding(horizontal = 28.dp)
-                .fillMaxWidth()
-                .padding(vertical = 0.dp)
-                .size(width = 360.dp, height = 480.dp)
+                .fillMaxWidth(0.85f)
+                .aspectRatio(0.75f)
         )
 
         Row(
@@ -192,15 +193,7 @@ fun CameraScreen(
                     )
                 }
             }
-            RoundIconButton(
-                icon = if (flashOn) Icons.Outlined.FlashOn else Icons.Outlined.FlashOff,
-                description = "Błysk",
-                onClick = {
-                    flashOn = !flashOn
-                    onFlashClick()
-                },
-                active = flashOn
-            )
+            RoundIconButton(Icons.Outlined.FlashOn, "Błysk", onFlashClick)
         }
 
         Row(
@@ -211,57 +204,33 @@ fun CameraScreen(
                 .padding(horizontal = 28.dp, vertical = 28.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-
             Box(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(SurfaceColor)
                     .border(1.dp, Turquoise.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
-                    .clickable(enabled = lastPhotoUri != null) {
-                        lastPhotoUri?.let(onLastPhotoClick)
-                    },
+                    .clickable(onClick = onGalleryClick),
                 contentAlignment = Alignment.Center
             ) {
-                val thumb = lastThumb
-                if (thumb != null) {
-                    Image(
-                        bitmap = thumb,
-                        contentDescription = "Ostatnie zdjęcie",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
-                    Icon(
-                        Icons.Outlined.Image,
-                        contentDescription = "Brak zdjęć",
-                        tint = TextMuted,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
+                Text("3", color = TextPrimary, style = MaterialTheme.typography.labelLarge)
             }
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                ShutterButton(onShutterClick)
+                ShutterButton(enabled = !capturing, onClick = ::takePhoto)
             }
-            RoundIconButton(
-                icon = Icons.Outlined.PhotoLibrary,
-                description = "Galeria",
-                onClick = {
-                    onGalleryClick()
-                    galleryLauncher.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                    )
-                }
-            )
+            RoundIconButton(Icons.Outlined.Layers, "Warstwy", {})
         }
+
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color.White.copy(alpha = flashAlpha))
+        )
     }
 }
 
 @Composable
-private fun CameraPreview(
-    modifier: Modifier = Modifier,
-    onCameraReady: (Camera) -> Unit = {}
-) {
+private fun CameraPreview(imageCapture: ImageCapture, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -279,12 +248,12 @@ private fun CameraPreview(
                 }
                 try {
                     provider.unbindAll()
-                    val cam = provider.bindToLifecycle(
+                    provider.bindToLifecycle(
                         lifecycleOwner,
                         CameraSelector.DEFAULT_BACK_CAMERA,
-                        preview
+                        preview,
+                        imageCapture
                     )
-                    onCameraReady(cam)
                 } catch (e: Exception) {
                     e.printStackTrace()
                 }
@@ -296,18 +265,15 @@ private fun CameraPreview(
 
 @Composable
 private fun RoundIconButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     description: String,
-    onClick: () -> Unit,
-    active: Boolean = false
+    onClick: () -> Unit
 ) {
     Box(
         modifier = Modifier
             .size(44.dp)
             .clip(CircleShape)
-            .background(
-                if (active) Turquoise.copy(alpha = 0.7f) else Color.Black.copy(alpha = 0.45f)
-            )
+            .background(Color.Black.copy(alpha = 0.45f))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -316,15 +282,15 @@ private fun RoundIconButton(
 }
 
 @Composable
-private fun ShutterButton(onClick: () -> Unit) {
+private fun ShutterButton(enabled: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .size(78.dp)
-            .border(4.dp, Color.White, CircleShape)
+            .border(4.dp, Color.White.copy(alpha = if (enabled) 1f else 0.5f), CircleShape)
             .padding(8.dp)
             .clip(CircleShape)
-            .background(Color.White)
-            .clickable(onClick = onClick)
+            .background(Color.White.copy(alpha = if (enabled) 1f else 0.5f))
+            .clickable(enabled = enabled, onClick = onClick)
     )
 }
 
@@ -333,12 +299,12 @@ private fun CornerFrame(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier.drawBehind {
             val len = 36.dp.toPx()
-            val stroke = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
+            val stroke = 4.dp.toPx()
             val w = size.width
             val h = size.height
             fun corner(x: Float, y: Float, dx: Float, dy: Float) {
-                drawLine(Turquoise, Offset(x, y), Offset(x + dx * len, y), stroke.width, StrokeCap.Round)
-                drawLine(Turquoise, Offset(x, y), Offset(x, y + dy * len), stroke.width, StrokeCap.Round)
+                drawLine(Turquoise, Offset(x, y), Offset(x + dx * len, y), stroke, StrokeCap.Round)
+                drawLine(Turquoise, Offset(x, y), Offset(x, y + dy * len), stroke, StrokeCap.Round)
             }
             corner(0f, 0f, 1f, 1f)
             corner(w, 0f, -1f, 1f)

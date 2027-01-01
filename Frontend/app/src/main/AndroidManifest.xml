@@ -13,6 +13,7 @@
         android:fullBackupContent="@xml/backup_rules"
         android:label="@string/app_name"
         android:icon="@mipmap/ic_restoria"
+        android:screenOrientation="portrait"
         android:roundIcon="@mipmap/ic_restoria_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Restoria">

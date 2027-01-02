@@ -26,6 +26,7 @@ import com.example.restoria.ui.screens.ResultScreen
 import com.example.restoria.ui.screens.SavedScreen
 import com.example.restoria.ui.screens.SplashScreen
 import com.example.restoria.ui.screens.rememberFakeProgress
+import com.example.restoria.ui.screens.CornerAdjustScreen
 
 private fun NavHostController.goToTab(tab: Tab) {
     val route = when (tab) {
@@ -154,9 +155,24 @@ fun AppNavHost() {
                 onCloseClick = { nav.popBackStack() },
                 onPhotoTaken = { uri ->
                     session.startWith(uri)
-                    nav.navigate(Routes.MASK) {
+                    nav.navigate(Routes.CORNERS) {
                         popUpTo(Routes.CAMERA) { inclusive = true }
                     }
+                }
+            )
+        }
+
+        composable(Routes.CORNERS) {
+            CornerAdjustScreen(
+                photoUri = session.selectedPhoto,
+                onBackClick = {
+                    nav.navigate(Routes.CAMERA) {
+                        popUpTo(Routes.CORNERS) { inclusive = true }
+                    }
+                },
+                onConfirm = { corners ->
+                    session.corners = corners
+                    nav.navigate(Routes.MASK)
                 }
             )
         }

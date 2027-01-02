@@ -10,6 +10,7 @@ object Routes {
     const val PROFILE = "profile"
     const val ABOUT = "about"
     const val CAMERA = "camera"
+    const val CORNERS = "corners"
     const val MASK = "mask"
     const val OPTIONS = "options"
     const val PROCESSING = "processing"
